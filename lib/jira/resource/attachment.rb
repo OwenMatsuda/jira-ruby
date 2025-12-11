@@ -143,13 +143,15 @@ module JIRA
       # @param [Hash] attrs the options to create a message with.
       # @option attrs [IO,String] :file The file to upload, either a file object or a file path to find the file.
       # @option attrs [String] :mimeType The MIME type of the file.
+      # @option attrs [String] :filename The filename of the file.
       # @raise [JIRA::HTTPError] if failed
       def save!(attrs, path = url)
         file = attrs['file'] || attrs[:file] # Keep supporting 'file' parameter as a string for backward compatibility
         mime_type = attrs[:mimeType] || 'application/binary'
+        filename = attrs[:filename] || File.basename(file)
 
         headers = { 'X-Atlassian-Token' => 'nocheck' }
-        data = { 'file' => Multipart::Post::UploadIO.new(file, mime_type, file) }
+        data = { 'file' => Multipart::Post::UploadIO.new(file, mime_type, filename) }
 
         response = client.post_multipart(path, data, headers)
 

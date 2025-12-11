@@ -129,20 +129,41 @@ describe JIRA::Resource::Attachment do
     let(:issue) { JIRA::Resource::Issue.new(client, attrs: { 'id' => issue_id }) }
 
     describe '#save' do
-      subject { attachment.save('file' => path_to_file) }
+      context 'when passing in a filename' do
+        subject { attachment.save('file' => path_to_file) }
 
-      before do
-        allow(client).to receive(:post_multipart).and_return(response)
+        before do
+          allow(client).to receive(:post_multipart).and_return(response)
+        end
+
+        it 'successfully update the attachment' do
+          expect(client).to receive(:post_multipart).and_return(response).with("/jira/rest/api/2/issue/#{issue.id}/attachments/#{attachment.id}", anything, anything)
+
+          subject
+
+          expect(attachment.filename).to eq file_name
+          expect(attachment.mimeType).to eq file_mime_type
+          expect(attachment.size).to eq file_size
+        end
       end
 
-      it 'successfully update the attachment' do
-        expect(client).to receive(:post_multipart).and_return(response).with("/jira/rest/api/2/issue/#{issue.id}/attachments/#{attachment.id}", anything, anything)
+      context 'when passing in an IO' do
+        let(:io) { StringIO.new('file contents') }
+        subject { attachment.save(file: io, filename: 'test.txt') }
 
-        subject
+        before do
+          allow(client).to receive(:post_multipart).and_return(response)
+        end
 
-        expect(attachment.filename).to eq file_name
-        expect(attachment.mimeType).to eq file_mime_type
-        expect(attachment.size).to eq file_size
+        it 'successfully update the attachment' do
+          expect(client).to receive(:post_multipart).and_return(response).with("/jira/rest/api/2/issue/#{issue.id}/attachments/#{attachment.id}", anything, anything)
+
+          subject
+
+          expect(attachment.filename).to eq file_name
+          expect(attachment.mimeType).to eq file_mime_type
+          expect(attachment.size).to eq file_size
+        end
       end
 
       context 'when using custom client headers' do
